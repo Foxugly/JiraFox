@@ -2746,3 +2746,15 @@ msgstr "Progress per epic"
 
 msgid "How the issues of each epic ended: completed in the sprint, not completed, or removed from it."
 msgstr "How the issues of each epic ended: completed in the sprint, not completed, or removed from it."
+
+#: templates/sprint/sprint_xls_report.html
+msgid "Generate"
+msgstr "Generate"
+
+#: templates/sprint/sprint_xls_report.html
+msgid "Next sprint (new tickets)"
+msgstr "Next sprint (new tickets)"
+
+#: templates/sprint/sprint_xls_report.html
+msgid "No future sprint on this board: the next-sprint sections will be empty."
+msgstr "No future sprint on this board: the next-sprint sections will be empty."

@@ -145,7 +145,22 @@ class SprintDetailXLSExportView(LoginRequiredMixin, TemplateView):
         context["period_jira"] = {"start": jira_start, "end": jira_end}
         context["period_start"] = _datetime_local(period.start if period else jira_start)
         context["period_end"] = _datetime_local(period.end if period else jira_end)
+        context["future_sprints"], context["default_next_sprint_id"] = _future_sprints(jira, sprint_id)
         return context
+
+
+def _future_sprints(jira, sprint_id: int) -> tuple[list[dict], int | None]:
+    """The board's future sprints, oldest first, and the one the capacity sheet proposes as next sprint."""
+    board_id = getattr(jira.cfg, "jira_board_id", None)
+    if not board_id:
+        return [], None
+    sprints = sorted(
+        (sprint for sprint in jira.list_sprints(board_id, state="future") if isinstance(sprint.get("id"), int)),
+        key=lambda sprint: sprint["id"],
+    )
+    after = [sprint["id"] for sprint in sprints if sprint["id"] > sprint_id]
+    default = after[0] if after else (sprints[0]["id"] if sprints else None)
+    return sprints, default
 
 
 def _datetime_local(value) -> str:
@@ -219,7 +234,12 @@ class SprintXLSExportView(LoginRequiredMixin, View):
     def get(self, request, sprint_id):
         jira = get_connected_jira_for_user(request.user)
         require_config_fields(jira.cfg, ["jira_project_id"])
-        return xlsx_response(create_xlsx_bytes(jira, sprint_id), f"sprint_{sprint_id}.xlsx")
+        # The sprint chosen in the popup for the new tickets; none (or garbage) falls back to the first future one.
+        raw = (request.GET.get("next_sprint") or "").strip()
+        next_sprint_id = int(raw) if raw.isdigit() else None
+        return xlsx_response(
+            create_xlsx_bytes(jira, sprint_id, next_sprint_id=next_sprint_id), f"sprint_{sprint_id}.xlsx"
+        )
 
 
 class SprintLoggedXLSExportView(LoginRequiredMixin, View):
