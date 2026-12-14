@@ -64,9 +64,9 @@
                 </div>
             </form>
             <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
-                <a class="btn btn-primary" href="{% url 'sprint-xls-export' sprint_id %}">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#capacitySheetModal">
                     <i class="fa-regular fa-file-excel me-2"></i>{% trans "Generer le Capacity Sheet" %}
-                </a>
+                </button>
                 <a class="btn btn-outline-primary ms-auto" href="{% url 'sprint-logged-xls-export' sprint_id %}"
                    title="{% trans 'One tab per developer: planned vs logged hours and ticket status at sprint start and end.' %}">
                     <i class="fa-regular fa-clock me-2"></i>{% trans "Generate logged sheet" %}
@@ -74,6 +74,38 @@
             </div>
         </div>
     </section>
+
+    {# Asks which future sprint the new tickets (RECURRENTS, PROJECTS next, NEW BKL) are read from. #}
+    <div class="modal fade" id="capacitySheetModal" tabindex="-1" aria-labelledby="capacitySheetModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="get" action="{% url 'sprint-xls-export' sprint_id %}">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="capacitySheetModalTitle">{% trans "Generer le Capacity Sheet" %}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+                    </div>
+                    <div class="modal-body">
+                        {% if future_sprints %}
+                            <label for="capacity-next-sprint" class="form-label">{% trans "Next sprint (new tickets)" %}</label>
+                            <select id="capacity-next-sprint" name="next_sprint" class="form-select">
+                                {% for future in future_sprints %}
+                                    <option value="{{ future.id }}"{% if future.id == default_next_sprint_id %} selected{% endif %}>{{ future.name }}</option>
+                                {% endfor %}
+                            </select>
+                        {% else %}
+                            <p class="text-secondary mb-0">{% trans "No future sprint on this board: the next-sprint sections will be empty." %}</p>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-regular fa-file-excel me-2"></i>{% trans "Generate" %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 {% endblock %}
 
 {% block js %}
@@ -91,6 +123,12 @@
             altFormat: "d/m/Y H:i",
             allowInput: true,
             locale: flatpickr.l10ns["{{ LANGUAGE_CODE|default:'fr'|lower|slice:':2' }}"] || "default"
+        });
+
+        // The file downloads in place: close the popup once the request is sent.
+        const capacitySheetModal = document.getElementById("capacitySheetModal");
+        capacitySheetModal.querySelector("form").addEventListener("submit", () => {
+            bootstrap.Modal.getOrCreateInstance(capacitySheetModal).hide();
         });
     </script>
 {% endblock %}

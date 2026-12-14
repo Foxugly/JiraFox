@@ -19,7 +19,7 @@ class SprintWorkbookBuilder:
     title_col = 2
     available_row = 7
 
-    def __init__(self, jira: JiraManager, sprint_id: int) -> None:
+    def __init__(self, jira: JiraManager, sprint_id: int, next_sprint_id: int | None = None) -> None:
         self.jira = jira
         self.sprint_id = sprint_id
         self.workbook = Workbook()
@@ -34,7 +34,10 @@ class SprintWorkbookBuilder:
         self.decision_col = self.state_col + 1
         self.sum_rows: list[int] = []
         self.current_sprint_id = sprint_id
-        self.next_sprint_id = (self.jira.get_next_sprint(self.jira.cfg.jira_board_id) or {}).get("id")
+        # The sprint the new tickets go to: the one chosen in the popup, else the first future sprint.
+        self.next_sprint_id = next_sprint_id or (
+            self.jira.get_next_sprint(self.jira.cfg.jira_board_id) or {}
+        ).get("id")
         self.project_id = self.jira.cfg.jira_project_id
         self.recurrent_epic_key = self.jira.cfg.jira_recurrent_epic_key
         self._jql_cache: dict[str, list[dict]] = {}
@@ -297,5 +300,5 @@ class SprintWorkbookBuilder:
         )
 
 
-def create_xlsx_bytes(jm: JiraManager, sprint_id: int) -> bytes:
-    return SprintWorkbookBuilder(jm, sprint_id).build()
+def create_xlsx_bytes(jm: JiraManager, sprint_id: int, next_sprint_id: int | None = None) -> bytes:
+    return SprintWorkbookBuilder(jm, sprint_id, next_sprint_id).build()

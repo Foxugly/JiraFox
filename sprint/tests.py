@@ -830,6 +830,112 @@ class CapacitySheetTests(TestCase):
         self.assertIsNone(workbook["Estimation VS Reality"]["F1"].value)
 
 
+    def test_capacity_sheet_takes_the_next_sprint_it_is_given(self):
+        team = Team.objects.create(name="Core")
+        TeamDev.objects.create(team=team, dev=Dev.objects.create(name="Alice"), order=0)
+        queries = []
+
+        def get_next_sprint(board_id):
+            raise AssertionError("the chosen sprint must not be recomputed")
+
+        jira = SimpleNamespace(
+            cfg=SimpleNamespace(team=team, jira_board_id=1, jira_project_id=7, jira_recurrent_epic_key="ABC-0"),
+            JIRA_ONLY_STANDARD_TYPES="issuetype in standardIssueTypes()",
+            get_next_sprint=get_next_sprint,
+            run_jql=lambda jql, history=False: queries.append(jql) or [],
+        )
+
+        SprintWorkbookBuilder(jira, 2446, next_sprint_id=2450).build()
+
+        next_sprint_queries = [jql for jql in queries if "sprint = 2450" in jql]
+        self.assertEqual(len(next_sprint_queries), 3)  # RECURRENTS, PROJECTS (next) and NEW BKL
+        self.assertFalse(any("sprint = 2447" in jql for jql in queries))
+
+
+class CapacitySheetNextSprintViewTests(TestCase):
+    FUTURE = [
+        {"id": 2449, "name": "Sprint 49", "state": "future"},
+        {"id": 2447, "name": "Sprint 47", "state": "future"},
+        {"id": 2448, "name": "Sprint 48", "state": "future"},
+    ]
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="alice", password="secret", language="en")
+        self.client.force_login(self.user)
+        self.team = Team.objects.create(name="Core")
+        TeamDev.objects.create(team=self.team, dev=Dev.objects.create(name="Alice"), order=0)
+        self.sprint_states = []
+
+        def list_sprints(board_id, state="active,future,closed"):
+            self.sprint_states.append((board_id, state))
+            return list(self.FUTURE)
+
+        self.jira = SimpleNamespace(
+            cfg=SimpleNamespace(team=self.team, jira_board_id=12, jira_project_id=7, jira_recurrent_epic_key=""),
+            get_sprint=lambda sprint_id: {**SPRINT, "url": "https://jira.example/issues/?jql=sprint%3D2446"},
+            list_sprints=list_sprints,
+        )
+
+    @patch("sprint.views.get_connected_jira_for_user")
+    def test_the_generate_button_opens_a_popup_listing_the_boards_future_sprints(self, mock_get_jira):
+        mock_get_jira.return_value = self.jira
+
+        response = self.client.get(reverse("sprint_xls_report", args=[2446]))
+
+        self.assertEqual(self.sprint_states, [(12, "future")])
+        self.assertContains(response, 'data-bs-target="#capacitySheetModal"')
+        html = response.content.decode()
+        form = html[html.index('id="capacitySheetModal"'):]
+        self.assertIn('action="%s"' % reverse("sprint-xls-export", args=[2446]), form)
+        options = [line.strip() for line in form.splitlines() if "<option" in line]
+        self.assertEqual(len(options), 3)
+        # Oldest first, the first one after this sprint chosen by default.
+        self.assertIn('value="2447" selected', options[0])
+        self.assertIn("Sprint 47", options[0])
+        self.assertIn('value="2448"', options[1])
+        self.assertIn('value="2449"', options[2])
+
+    @patch("sprint.views.get_connected_jira_for_user")
+    def test_without_future_sprint_the_popup_says_so(self, mock_get_jira):
+        self.FUTURE = []
+        mock_get_jira.return_value = self.jira
+
+        response = self.client.get(reverse("sprint_xls_report", args=[2446]))
+
+        self.assertContains(response, "No future sprint on this board")
+
+    @patch("sprint.views.get_connected_jira_for_user")
+    def test_the_popup_is_translated(self, mock_get_jira):
+        mock_get_jira.return_value = self.jira
+        for language, text in {"fr": "Sprint suivant (nouveaux tickets)", "nl": "Volgende sprint (nieuwe tickets)"}.items():
+            with self.subTest(language=language):
+                self.user.language = language
+                self.user.save(update_fields=["language"])
+
+                self.assertContains(self.client.get(reverse("sprint_xls_report", args=[2446])), text)
+
+    @patch("sprint.views.create_xlsx_bytes", return_value=b"xlsx")
+    @patch("sprint.views.get_connected_jira_for_user")
+    def test_the_export_uses_the_chosen_next_sprint(self, mock_get_jira, mock_create):
+        mock_get_jira.return_value = self.jira
+
+        response = self.client.get(reverse("sprint-xls-export", args=[2446]), {"next_sprint": "2448"})
+
+        self.assertEqual(response.status_code, 200)
+        mock_create.assert_called_once_with(self.jira, 2446, next_sprint_id=2448)
+
+    @patch("sprint.views.create_xlsx_bytes", return_value=b"xlsx")
+    @patch("sprint.views.get_connected_jira_for_user")
+    def test_the_export_falls_back_to_the_computed_next_sprint(self, mock_get_jira, mock_create):
+        mock_get_jira.return_value = self.jira
+
+        for params in ({}, {"next_sprint": ""}, {"next_sprint": "abc"}):
+            with self.subTest(params=params):
+                mock_create.reset_mock()
+                self.client.get(reverse("sprint-xls-export", args=[2446]), params)
+                mock_create.assert_called_once_with(self.jira, 2446, next_sprint_id=None)
+
+
 class SprintCapacityTests(TestCase):
     def setUp(self):
         self.team = Team.objects.create(name="Core")
