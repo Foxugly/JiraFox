@@ -156,6 +156,8 @@ class SprintWorkbookBuilder:
         first_row = row
         for jql in jqls:
             for issue in self._run_jql_cached(jql):
+                if issue.get("subtask"):
+                    continue  # Sub-tasks are counted through their parent ticket.
                 # The section name on each ticket keeps it readable once the title rows are filtered out.
                 worksheet.cell(row=row, column=1, value=title)
                 if decisions is not None:
