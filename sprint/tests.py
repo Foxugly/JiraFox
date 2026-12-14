@@ -829,6 +829,23 @@ class CapacitySheetTests(TestCase):
         self.assertEqual(workbook["Estimation VS Reality"].data_validations.dataValidation, [])
         self.assertIsNone(workbook["Estimation VS Reality"]["F1"].value)
 
+    def test_capacity_sheet_leaves_out_sub_tasks(self):
+        team = Team.objects.create(name="Core")
+        TeamDev.objects.create(team=team, dev=Dev.objects.create(name="Alice"), order=0)
+        sub_task = {**ISSUES[0], "key": "ABC-99", "subtask": True}
+        jira = SimpleNamespace(
+            cfg=SimpleNamespace(team=team, jira_board_id=1, jira_project_id=7, jira_recurrent_epic_key="ABC-0"),
+            JIRA_ONLY_STANDARD_TYPES="issuetype in standardIssueTypes()",
+            get_next_sprint=lambda board_id: {"id": 2447},
+            run_jql=lambda jql, history=False: [ISSUES[0], sub_task],
+        )
+
+        workbook = load_workbook(BytesIO(SprintWorkbookBuilder(jira, 2446).build()))
+
+        for sheet in workbook.worksheets:
+            keys = [cell.value for cell in sheet["B"] if isinstance(cell.value, str)]
+            self.assertTrue(any(key.startswith("ABC-1") for key in keys), sheet.title)
+            self.assertFalse(any(key.startswith("ABC-99") for key in keys), sheet.title)
 
     def test_capacity_sheet_takes_the_next_sprint_it_is_given(self):
         team = Team.objects.create(name="Core")
