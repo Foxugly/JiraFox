@@ -230,10 +230,17 @@ def completion_rates(issues: list[dict], status_categories: dict[str, str]) -> d
             "total": total,
             "percent_total": _percent(done, total),
             "percent_started": _percent(started, total),
+            # The complements, so that the two parts of a bar always add up to 100 %.
+            "percent_not_started": _complement(_percent(started, total)),
+            "percent_not_done": _complement(_percent(done, total)),
             "not_started": not_started,
             "not_done": not_done,
         }
     return rates
+
+
+def _complement(percent: int | None) -> int | None:
+    return None if percent is None else 100 - percent
 
 
 def _percent(part: int, whole: int) -> int | None:

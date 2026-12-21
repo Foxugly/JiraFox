@@ -1148,11 +1148,11 @@ class SprintScopeFlowTests(TestCase):
         self.assertEqual(
             scope["completion"],
             {
-                "planned": {"done": 2, "started": 3, "percent": 67, "total": 3, "percent_total": 67, "percent_started": 100,
+                "planned": {"done": 2, "started": 3, "percent": 67, "total": 3, "percent_total": 67, "percent_started": 100, "percent_not_started": 0, "percent_not_done": 33,
                             "not_started": [], "not_done": ["BKL1-4"]},
-                "added": {"done": 1, "started": 2, "percent": 50, "total": 2, "percent_total": 50, "percent_started": 100,
+                "added": {"done": 1, "started": 2, "percent": 50, "total": 2, "percent_total": 50, "percent_started": 100, "percent_not_started": 0, "percent_not_done": 50,
                           "not_started": [], "not_done": ["BKL1-5"]},
-                "all": {"done": 3, "started": 5, "percent": 60, "total": 5, "percent_total": 60, "percent_started": 100,
+                "all": {"done": 3, "started": 5, "percent": 60, "total": 5, "percent_total": 60, "percent_started": 100, "percent_not_started": 0, "percent_not_done": 40,
                         "not_started": [], "not_done": ["BKL1-4", "BKL1-5"]},
             },
         )
@@ -1165,7 +1165,7 @@ class SprintScopeFlowTests(TestCase):
         )
         self.assertEqual(
             scope["completion"]["added"],
-            {"done": 1, "started": 1, "percent": 100, "total": 2, "percent_total": 50, "percent_started": 50,
+            {"done": 1, "started": 1, "percent": 100, "total": 2, "percent_total": 50, "percent_started": 50, "percent_not_started": 50, "percent_not_done": 50,
              "not_started": ["BKL1-5"], "not_done": ["BKL1-5"]},
         )
 
@@ -1377,6 +1377,10 @@ class SprintScopeFlowTests(TestCase):
         self.assertContains(response, "2 tickets terminés pendant le sprint (67 %)")
         self.assertContains(response, 'data-group="planned" data-list="not_done"')
         self.assertContains(response, "1 ticket pas terminé à la fin du sprint")
+        # The share of the group is written next to each count; the two parts make 100 %.
+        self.assertContains(response, ">3 (100&nbsp;%)</span>")
+        self.assertContains(response, ">2 (67&nbsp;%)</span>")
+        self.assertContains(response, "1 (33&nbsp;%)</a>")
         self.assertContains(response, "Évolution des statuts")
         # No history: nothing to compare yet.
         self.assertContains(response, "historique des statuts est nécessaire")
