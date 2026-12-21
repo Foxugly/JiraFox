@@ -174,6 +174,7 @@ def consistency_errors(scope: dict) -> list[str]:
             rate["total"] != sizes[group]
             or not 0 <= rate["done"] <= rate["started"] <= rate["total"]
             or len(rate["not_started"]) != rate["total"] - rate["started"]
+            or len(rate["not_done"]) != rate["total"] - rate["done"]
         ):
             errors.append(_("Closed rate (%(group)s) does not add up.") % {"group": group})
         rate = scope["stability"][group]
@@ -209,15 +210,18 @@ def completion_rates(issues: list[dict], status_categories: dict[str, str]) -> d
     for group in COMPLETION_GROUPS:
         done = started = total = 0
         not_started = []
+        not_done = []
         for issue in issues:
             if group != "all" and issue["origin"] != group:
                 continue
             total += 1
             if is_closed(issue, status_categories):
                 done += 1
-            elif not is_started_status(issue["status_end"], status_categories):
-                not_started.append(issue["key"])
-                continue
+            else:
+                not_done.append(issue["key"])
+                if not is_started_status(issue["status_end"], status_categories):
+                    not_started.append(issue["key"])
+                    continue
             started += 1
         rates[group] = {
             "done": done,
@@ -225,7 +229,9 @@ def completion_rates(issues: list[dict], status_categories: dict[str, str]) -> d
             "percent": _percent(done, started),
             "total": total,
             "percent_total": _percent(done, total),
+            "percent_started": _percent(started, total),
             "not_started": not_started,
+            "not_done": not_done,
         }
     return rates
 

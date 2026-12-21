@@ -1148,9 +1148,12 @@ class SprintScopeFlowTests(TestCase):
         self.assertEqual(
             scope["completion"],
             {
-                "planned": {"done": 2, "started": 3, "percent": 67, "total": 3, "percent_total": 67, "not_started": []},
-                "added": {"done": 1, "started": 2, "percent": 50, "total": 2, "percent_total": 50, "not_started": []},
-                "all": {"done": 3, "started": 5, "percent": 60, "total": 5, "percent_total": 60, "not_started": []},
+                "planned": {"done": 2, "started": 3, "percent": 67, "total": 3, "percent_total": 67, "percent_started": 100,
+                            "not_started": [], "not_done": ["BKL1-4"]},
+                "added": {"done": 1, "started": 2, "percent": 50, "total": 2, "percent_total": 50, "percent_started": 100,
+                          "not_started": [], "not_done": ["BKL1-5"]},
+                "all": {"done": 3, "started": 5, "percent": 60, "total": 5, "percent_total": 60, "percent_started": 100,
+                        "not_started": [], "not_done": ["BKL1-4", "BKL1-5"]},
             },
         )
 
@@ -1162,7 +1165,8 @@ class SprintScopeFlowTests(TestCase):
         )
         self.assertEqual(
             scope["completion"]["added"],
-            {"done": 1, "started": 1, "percent": 100, "total": 2, "percent_total": 50, "not_started": ["BKL1-5"]},
+            {"done": 1, "started": 1, "percent": 100, "total": 2, "percent_total": 50, "percent_started": 50,
+             "not_started": ["BKL1-5"], "not_done": ["BKL1-5"]},
         )
 
         # A To Do-like status listed as started: BKL1-5 then counts as started.
@@ -1366,9 +1370,13 @@ class SprintScopeFlowTests(TestCase):
         self.assertContains(response, "Non terminés")
         # Removed issues end in the "Not completed" node of the flow.
         self.assertNotContains(response, '"outcome:removed": "Retirés')
-        self.assertContains(response, "Tickets prévus clôturés")
-        self.assertContains(response, "2 clôturés / 3 commencés")
-        self.assertContains(response, "2 clôturés / 3 au total")
+        # One bar per measure, the counts written inside: 3 planned, 3 started, 2 closed and 1 not closed.
+        self.assertContains(response, "Tickets prévus")
+        self.assertContains(response, 'title="3 tickets dans le sprint, tickets retirés du sprint compris">3</span>')
+        self.assertContains(response, "3 tickets commencés à la fin du sprint (100 %)")
+        self.assertContains(response, "2 tickets terminés pendant le sprint (67 %)")
+        self.assertContains(response, 'data-group="planned" data-list="not_done"')
+        self.assertContains(response, "1 ticket pas terminé à la fin du sprint")
         self.assertContains(response, "Évolution des statuts")
         # No history: nothing to compare yet.
         self.assertContains(response, "historique des statuts est nécessaire")
@@ -1501,7 +1509,7 @@ class SprintScopeFlowTests(TestCase):
         self.assertEqual([issue["key"] for issue in response.context["planned_created_late"]], ["BKL1-4"])
         self.assertContains(response, "1 ticket compté comme prévu par Jira a été créé après la date de début du sprint")
         self.assertContains(response, 'href="https://jira.example/browse/BKL1-4"')
-        self.assertContains(response, 'class="scope-not-started" data-group="planned"')
+        self.assertContains(response, 'data-group="planned" data-list="not_started"')
 
     @patch("sprint.views.get_connected_jira_for_user")
     def test_scope_page_says_when_the_report_coverage_cannot_be_checked(self, mock_get_jira):
