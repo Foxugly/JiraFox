@@ -2779,3 +2779,54 @@ msgstr "Volgende sprint (nieuwe tickets)"
 #: templates/sprint/sprint_xls_report.html
 msgid "No future sprint on this board: the next-sprint sections will be empty."
 msgstr "Geen toekomstige sprint op dit board: de secties van de volgende sprint blijven leeg."
+
+msgid "Planned issues"
+msgstr "Geplande tickets"
+
+msgid "Added issues"
+msgstr "Toegevoegde tickets"
+
+msgctxt "scope bar"
+msgid "Started"
+msgstr "Gestart"
+
+msgctxt "scope bar"
+msgid "Closed"
+msgstr "Afgerond"
+
+msgid "started"
+msgstr "gestart"
+
+msgid "not started"
+msgstr "niet gestart"
+
+msgid "closed"
+msgstr "afgerond"
+
+msgid "not closed"
+msgstr "niet afgerond"
+
+msgid "%(counter)s issue in the sprint, including the issues removed from it"
+msgid_plural "%(counter)s issues in the sprint, including the issues removed from it"
+msgstr[0] "%(counter)s ticket in de sprint, uit de sprint verwijderde tickets inbegrepen"
+msgstr[1] "%(counter)s tickets in de sprint, uit de sprint verwijderde tickets inbegrepen"
+
+msgid "%(counter)s issue started by the sprint end (%(percent)s %%)"
+msgid_plural "%(counter)s issues started by the sprint end (%(percent)s %%)"
+msgstr[0] "%(counter)s ticket gestart aan het einde van de sprint (%(percent)s %%)"
+msgstr[1] "%(counter)s tickets gestart aan het einde van de sprint (%(percent)s %%)"
+
+msgid "%(counter)s issue still To Do at the sprint end: click to list it"
+msgid_plural "%(counter)s issues still To Do at the sprint end: click to list them"
+msgstr[0] "%(counter)s ticket nog te doen aan het einde van de sprint: klik om het te tonen"
+msgstr[1] "%(counter)s tickets nog te doen aan het einde van de sprint: klik om ze te tonen"
+
+msgid "%(counter)s issue closed during the sprint (%(percent)s %%)"
+msgid_plural "%(counter)s issues closed during the sprint (%(percent)s %%)"
+msgstr[0] "%(counter)s ticket afgerond tijdens de sprint (%(percent)s %%)"
+msgstr[1] "%(counter)s tickets afgerond tijdens de sprint (%(percent)s %%)"
+
+msgid "%(counter)s issue not closed at the sprint end: click to list it"
+msgid_plural "%(counter)s issues not closed at the sprint end: click to list them"
+msgstr[0] "%(counter)s ticket niet afgerond aan het einde van de sprint: klik om het te tonen"
+msgstr[1] "%(counter)s tickets niet afgerond aan het einde van de sprint: klik om ze te tonen"

@@ -325,9 +325,9 @@ class SprintScopeFlowView(LoginRequiredMixin, TemplateView):
         context["sprint_start"] = loaded["start"]
         completion = scope["completion"]
         context["completion"] = [
-            (_("Planned issues closed"), completion["planned"], "planned"),
-            (_("Added issues closed"), completion["added"], "added"),
-            (_("All issues closed"), completion["all"], "all"),
+            (_("Planned issues"), completion["planned"], "planned"),
+            (_("Added issues"), completion["added"], "added"),
+            (_("All issues"), completion["all"], "all"),
         ]
         context["jira_browse_url"] = jira.get_issue_url("")
         stability = context["scope"]["stability"]

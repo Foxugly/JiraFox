@@ -14,6 +14,25 @@
         /* Unchanged statuses: the red of "Same status, no change" in the status evolution tab. */
         .scope-metric.scope-unchanged { --scope-color: #c8475a; }
         .badge.scope-planned, .badge.scope-added { background-color: var(--scope-color); color: #fff; }
+        /* Inside a closed-rate card: one bar per measure, the count written in each part. Status colours
+           of JiraFox, darkened so that the white figures stay readable; light parts carry dark figures. */
+        .scope-bars { display: grid; grid-template-columns: auto 1fr; gap: .45rem .75rem; align-items: center; }
+        .scope-bar-label { font-size: .85rem; color: var(--app-muted); }
+        .scope-bar { display: flex; gap: 2px; height: 1.75rem; }
+        .scope-seg { flex: 1 1 0; min-width: 2rem; display: flex; align-items: center; justify-content: center;
+                     border-radius: 4px; font-weight: 600; font-size: .9rem; text-decoration: none; color: #fff; }
+        a.scope-seg:hover, a.scope-seg:focus-visible { filter: brightness(.92); text-decoration: underline; }
+        .seg-total { background-color: #55657a; }
+        .seg-started { background-color: #2f6fbf; }
+        .seg-not-started { background-color: #dde2e9; color: #343a40; }
+        .seg-done { background-color: #23824a; }
+        .seg-not-done { background-color: #f6d5da; color: #8a2433; }
+        a.seg-not-started, a.seg-not-done { color: inherit; }
+        a.seg-not-started { color: #343a40; }
+        a.seg-not-done { color: #8a2433; }
+        .scope-bar-legend { display: grid; grid-template-columns: auto auto; justify-content: center; gap: .2rem 1rem;
+                            margin-top: .75rem; font-size: .78rem; color: var(--app-muted); }
+        .scope-bar-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
         .stability-matrix th { white-space: nowrap; font-weight: 500; }
         .stability-matrix .stability-total { font-weight: 600; background-color: var(--bs-tertiary-bg); cursor: pointer; }
         .stability-matrix .stability-diagonal { box-shadow: inset 0 0 0 2px rgba(200, 71, 90, 0.7); font-weight: 600; }
@@ -125,24 +144,38 @@
                 <div class="row g-3 mb-3">
                     {% for label, rate, group in completion %}
                         <div class="col-12 col-md-4">
-                            <div class="card p-3 h-100 text-center scope-metric scope-{{ group }}">
-                                <div class="text-uppercase text-secondary small mb-2">{{ label }}</div>
-                                <div class="row g-2">
-                                    <div class="col-6" title="{% trans 'Issues closed during the sprint out of the issues started by its end (To Do left out), including the issues removed from the sprint. Issues completed in another sprint are not counted.' %}">
-                                        <div class="metric-value">{% if rate.percent is not None %}{{ rate.percent }} %{% else %}-{% endif %}</div>
-                                        <div class="inline-note mt-2">{% blocktrans with done=rate.done started=rate.started %}{{ done }} closed / {{ started }} started{% endblocktrans %}</div>
+                            <div class="card p-3 h-100 scope-metric scope-{{ group }}">
+                                <div class="text-uppercase text-secondary small mb-3 text-center">{{ label }}</div>
+                                <div class="scope-bars">
+                                    <div class="scope-bar-label">{% trans "Issues" %}</div>
+                                    <div class="scope-bar">
+                                        <span class="scope-seg seg-total" title="{% blocktrans count counter=rate.total %}{{ counter }} issue in the sprint, including the issues removed from it{% plural %}{{ counter }} issues in the sprint, including the issues removed from it{% endblocktrans %}">{{ rate.total }}</span>
                                     </div>
-                                    <div class="col-6" title="{% trans 'Issues closed during the sprint out of all the issues, To Do included, including the issues removed from the sprint. Issues completed in another sprint are not counted.' %}">
-                                        <div class="metric-value">{% if rate.percent_total is not None %}{{ rate.percent_total }} %{% else %}-{% endif %}</div>
-                                        <div class="inline-note mt-2">{% blocktrans with done=rate.done total=rate.total %}{{ done }} closed / {{ total }} in total{% endblocktrans %}</div>
+                                    <div class="scope-bar-label">{% trans "Started" context "scope bar" %}</div>
+                                    <div class="scope-bar">
+                                        {% if rate.started %}<span class="scope-seg seg-started" style="flex-grow: {{ rate.started }}"
+                                              title="{% blocktrans count counter=rate.started with percent=rate.percent_started %}{{ counter }} issue started by the sprint end ({{ percent }} %){% plural %}{{ counter }} issues started by the sprint end ({{ percent }} %){% endblocktrans %}">{{ rate.started }}</span>{% endif %}
+                                        {% with count=rate.not_started|length %}{% if count %}<a href="#scope-issues" class="scope-seg seg-not-started scope-list-link" style="flex-grow: {{ count }}"
+                                           data-group="{{ group }}" data-list="not_started"
+                                           data-label="{{ label }} — {% trans 'not started' %}"
+                                           title="{% blocktrans count counter=count %}{{ counter }} issue still To Do at the sprint end: click to list it{% plural %}{{ counter }} issues still To Do at the sprint end: click to list them{% endblocktrans %}">{{ count }}</a>{% endif %}{% endwith %}
+                                    </div>
+                                    <div class="scope-bar-label">{% trans "Closed" context "scope bar" %}</div>
+                                    <div class="scope-bar">
+                                        {% if rate.done %}<span class="scope-seg seg-done" style="flex-grow: {{ rate.done }}"
+                                              title="{% blocktrans count counter=rate.done with percent=rate.percent_total %}{{ counter }} issue closed during the sprint ({{ percent }} %){% plural %}{{ counter }} issues closed during the sprint ({{ percent }} %){% endblocktrans %}">{{ rate.done }}</span>{% endif %}
+                                        {% with count=rate.not_done|length %}{% if count %}<a href="#scope-issues" class="scope-seg seg-not-done scope-list-link" style="flex-grow: {{ count }}"
+                                           data-group="{{ group }}" data-list="not_done"
+                                           data-label="{{ label }} — {% trans 'not closed' %}"
+                                           title="{% blocktrans count counter=count %}{{ counter }} issue not closed at the sprint end: click to list it{% plural %}{{ counter }} issues not closed at the sprint end: click to list them{% endblocktrans %}">{{ count }}</a>{% endif %}{% endwith %}
                                     </div>
                                 </div>
-                                {% if rate.not_started %}
-                                    <div class="inline-note mt-2">
-                                        <a href="#scope-issues" class="scope-not-started" data-group="{{ group }}"
-                                           data-label="{{ label }}">{% blocktrans count counter=rate.not_started|length %}{{ counter }} not started{% plural %}{{ counter }} not started{% endblocktrans %}</a>
-                                    </div>
-                                {% endif %}
+                                <div class="scope-bar-legend">
+                                    <span><i class="seg-started"></i>{% trans "started" %}</span>
+                                    <span><i class="seg-not-started"></i>{% trans "not started" %}</span>
+                                    <span><i class="seg-done"></i>{% trans "closed" %}</span>
+                                    <span><i class="seg-not-done"></i>{% trans "not closed" %}</span>
+                                </div>
                             </div>
                         </div>
                     {% endfor %}
@@ -531,12 +564,12 @@
                 }
 
                 showAll.addEventListener("click", () => render(null));
-                // "N not started" under the closed rates: the issues still in a To Do-like status.
-                document.querySelectorAll(".scope-not-started").forEach((link) => {
+                // The "not started" and "not closed" parts of the closed-rate bars list their issues.
+                document.querySelectorAll(".scope-list-link").forEach((link) => {
                     link.addEventListener("click", (event) => {
                         event.preventDefault();
-                        const keys = new Set(scope.completion[link.dataset.group].not_started);
-                        render({label: `${link.dataset.label} — ${link.textContent.trim()}`, test: (issue) => keys.has(issue.key)});
+                        const keys = new Set(scope.completion[link.dataset.group][link.dataset.list]);
+                        render({label: `${link.dataset.label} (${keys.size})`, test: (issue) => keys.has(issue.key)});
                         document.getElementById("scope-issues").scrollIntoView({behavior: "smooth"});
                     });
                 });
